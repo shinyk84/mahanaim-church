@@ -310,8 +310,11 @@ def sync(kind, since=None):
     videos = kept
     # 퍼가기 허용 여부: 새 영상 + 막혀 있던 영상은 다시 확인(채널에서 허용으로 바꾸면 자동 반영)
     checks = unknown = 0
-    for v in videos:
-        if checks >= 80 or ("noembed" not in v and v.get("embedChecked")):
+    today = datetime.now(KST).strftime("%Y-%m-%d")
+    # 예전 판정을 고정하지 않고, 미확인·오래된 영상부터 다시 확인해 누락을 방지.
+    candidates = sorted(videos, key=lambda v: v.get("embedCheckedAt", ""))
+    for v in candidates:
+        if checks >= 80 or v.get("embedCheckedAt") == today:
             continue
         ok = embeddable(v["id"])
         checks += 1
@@ -319,10 +322,22 @@ def sync(kind, since=None):
             unknown += 1
             continue
         v["embedChecked"] = True
+        v["embedCheckedAt"] = today
         if ok:
             v.pop("noembed", None)
         else:
             v["noembed"] = True
+    # 날짜·분류·제목·설교자가 모두 같은 녹화본만 대체 재생에 사용.
+    for v in videos:
+        v.pop("playbackId", None)
+        if not v.get("noembed"):
+            continue
+        alternative = next((w for w in videos if w["id"] != v["id"] and not w.get("hidden")
+            and w.get("embedChecked") and not w.get("noembed")
+            and (w["date"], w["cat"], squash(w["title"]), w.get("preacher"))
+                == (v["date"], v["cat"], squash(v["title"]), v.get("preacher"))), None)
+        if alternative:
+            v["playbackId"] = alternative["id"]
     videos.sort(key=lambda v: (v["date"], v["id"]), reverse=True)
     OUT.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(videos, ensure_ascii=False, indent=1) + "\n", "utf-8")

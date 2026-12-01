@@ -140,9 +140,23 @@ export function renderMarkdown(md, lang) {
 
 const cache = new Map();
 
-/** bible/<lang>/<BOOK>.json 을 불러와 해당 구절 배열 [{v, text}]을 돌려줍니다. */
+/** 한국어는 개역개정 조회 API, 다른 언어는 정적 JSON에서 [{v, text}]을 반환. */
 export async function getVerses(r, lang) {
   if (!BIBLES[lang]) return [];
+  if (lang === "ko") {
+    const key = `GAE/${refKey(r)}`;
+    if (!cache.has(key)) {
+      const params = new URLSearchParams({ book: r.book, ch: r.ch, v1: r.v1, v2: r.v2 });
+      cache.set(key, fetch(`api/verses?${params}`).then(async (res) => {
+        if (!res.ok) throw new Error(res.status);
+        const data = await res.json();
+        if (data.translation !== "개역개정" || !Array.isArray(data.verses) || data.verses.length !== r.v2 - r.v1 + 1 || data.verses.some((v, i) => v.v !== r.v1 + i || typeof v.text !== "string" || !v.text)) throw new Error("Invalid Korean Bible response");
+        return data.verses;
+      }));
+    }
+    try { return await cache.get(key); }
+    catch (e) { cache.delete(key); throw e; }
+  }
   const key = `${lang}/${r.book}`;
   if (!cache.has(key)) {
     cache.set(

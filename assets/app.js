@@ -208,7 +208,7 @@ function renderChrome(page, id) {
   langBar.innerHTML = `${mobileBtn}${primary}${second}${soon.length ? `<span class="soon">${soon.map((l) => l.name).join(" · ")} — ${esc(t.soon)}</span>` : ""}${install}`;
   renderTabbar(page);
   const c = church;
-  // 성경 출처: 퍼블릭 도메인(개역한글 등)은 표기 의무가 없어 생략. 출처 표기가 조건인 번역본(우르드어 등)을 볼 때만 표시
+  // 성경 출처: 퍼블릭 도메인 번역본은 표기 의무가 없어 생략. 출처 표기가 조건인 번역본(우르드어 등)을 볼 때만 표시
   const credit = Object.entries(BIBLES)
     .filter(([c, b]) => (c === lang || c === lang2) && b.license !== "Public Domain")
     .map(([, b]) => `${esc(b.name)} (${esc(b.license)})`)
@@ -428,10 +428,11 @@ async function videoPage(type, vid) {
   const has2 = lang2 && lang2 !== src && langs.includes(lang2);
   const md2 = has2 ? await load(`${base}/${lang2}.md`, "text") : null;
   const watch = `https://www.youtube.com/watch?v=${encodeURIComponent(vid)}`;
-  // 채널이 퍼가기를 막은 영상은 썸네일을 눌러 유튜브에서 재생
-  const player = v.noembed
+  // 동일 메시지의 재생 가능한 녹화본이 있으면 원래 페이지에서 바로 재생.
+  const playbackId = v.noembed && v.playbackId ? v.playbackId : vid;
+  const player = v.noembed && !v.playbackId
     ? `<a class="player-frame player-off" href="${watch}" target="_blank" rel="noopener"><img src="https://i.ytimg.com/vi/${encodeURIComponent(vid)}/hqdefault.jpg" alt=""><span class="vplay big">▶ ${esc(t.watch_yt)}</span></a>`
-    : `<div class="player-frame"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(vid)}?rel=0&playsinline=1" title="${esc(vTitle(v))}"
+    : `<div class="player-frame"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(playbackId)}?rel=0&playsinline=1" title="${esc(vTitle(v))}"
         allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
   const body = !md
     ? ""
@@ -1063,6 +1064,9 @@ function toggleInlineVerse(chip) {
       let after = line?.nextElementSibling?.tagName === "P" ? line.nextElementSibling : line || block.lastElementChild;
       while (after.nextElementSibling?.classList.contains("d-verse")) after = after.nextElementSibling; // 누른 순서대로 쌓기
       after.after(box);
+    }
+    if (EXTERNAL_BIBLES[l]) {
+      box.insertAdjacentHTML("beforeend", `<a class="v-ext" href="${EXTERNAL_BIBLES[l].url(r)}" target="_blank" rel="noopener">📖 ${esc(EXTERNAL_BIBLES[l].name)} ›</a>`);
     }
     getVerses(r, BIBLES[l] ? l : "en")
       .then((vs) => {
