@@ -1,0 +1,16 @@
+{
+  "private": true,
+  "scripts": {
+    "build:memory": "esbuild memory/vendor-entry.js --bundle --format=esm --minify --outfile=memory/vendor.js",
+    "test:memory": "node --test scripts/memory-sync.test.mjs",
+    "dev": "node --env-file-if-exists=.env scripts/dev.cjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.120.1",
+    "qrcode": "1.5.4"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.3",
+    "esbuild": "0.28.2"
+  }
+}

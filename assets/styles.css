@@ -1094,3 +1094,7 @@ body:has(.audio-bar) .to-top { display: none; }
 .gtext h2 { font-size: 1.3rem; color: var(--navy); margin: 0.9em 0 0.4em; }
 .gtext h3 { color: var(--navy); scroll-margin-top: 90px; border-top: 1px solid var(--line); padding-top: 0.9em; }
 .gtext p { line-height: 1.9; }
+
+/* Recall tool is isolated from the church site's typography and legacy styles. */
+.memory-page{margin:12px 0 24px}.memory-frame{display:block;width:100%;height:calc(100dvh - 185px);min-height:500px;border:1px solid #d8dfd8;border-radius:6px;background:#10332e}
+@media(max-width:700px){.memory-page{margin:0 -12px 12px}.memory-frame{height:calc(100dvh - 168px);min-height:480px;border-radius:0;border-left:0;border-right:0}}

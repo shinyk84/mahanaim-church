@@ -106,7 +106,7 @@ async function route() {
   showLangHint(page, id);
   app.innerHTML = `<p class="muted pad">${esc(t.loading)}</p>`;
   try {
-    const view = { "": home, pulpit: list, hq: list, gospel, prayer777, summit, about }[page];
+    const view = { "": home, pulpit: list, hq: list, gospel, prayer777, summit, about, memory: bibleMemory }[page];
     if (!view) return location.replace(href());
     app.innerHTML = page === "pulpit" || page === "hq" ? (id ? await message(page, id) : await view(page)) : await view();
     app.querySelectorAll("[data-vlist]").forEach((box) => applyVideoFilter(box, "", PAGE));
@@ -122,7 +122,7 @@ async function route() {
     document.getElementById(goto)?.scrollIntoView();
   }
   // 탭 제목·방문 통계: 페이지별로 구분 (주소의 # 뒤가 바뀌어도 페이지 조회로 기록)
-  const pageName = { about: t.nav_about, pulpit: t.nav_pulpit, hq: t.nav_hq, gospel: t.gospel, prayer777: t.prayer777, summit: t.nav_summit }[page];
+  const pageName = { about: t.nav_about, pulpit: t.nav_pulpit, hq: t.nav_hq, gospel: t.gospel, prayer777: t.prayer777, summit: t.nav_summit, memory: t.nav_memory || "성경암송" }[page];
   document.title = pageName ? `${pageName} · ${t.church}` : t.church;
   if (window.gtag && !/^(localhost|127\.)/.test(location.hostname)) {
     const path = `/${page}${id ? "/" + id : ""}`;
@@ -177,6 +177,7 @@ function renderChrome(page, id) {
     ["gospel", t.gospel],
     ["prayer777", t.prayer777],
     ["summit", t.nav_summit],
+    ["memory", t.nav_memory || "성경암송"],
   ];
   nav.innerHTML =
     items.map(([p, label]) => `<a href="${href(p)}" class="${page === p ? "active" : ""}">${esc(label)}</a>`).join("");
@@ -245,7 +246,7 @@ function renderTabbar(page) {
     tab("pulpit", t.tab_pulpit, `href="${href("pulpit")}"`, page === "pulpit") +
     tab("hq", t.tab_hq, `href="${href("hq")}"`, page === "hq") +
     tab("tools", t.tab_tools, `href="#" role="button" data-sheet="tools"`, page === "gospel" || page === "prayer777") +
-    tab("more", t.tab_more, `href="#" role="button" data-sheet="more"`, page === "about" || page === "summit");
+    tab("more", t.tab_more, `href="#" role="button" data-sheet="more"`, page === "about" || page === "summit" || page === "memory");
 }
 
 /** 폰 언어 선택 창: 보기 언어 / 함께 볼 언어 (이 페이지에 있는 언어만) */
@@ -277,6 +278,7 @@ function openSheet(kind) {
       ? item("gospel", "📖", t.gospel, t.gospel_desc) + item("prayer777", "🙏", t.prayer777, t.prayer777_desc)
       : item("about", "⛪", t.nav_about, t.about_sheet_desc) +
         item("summit", "📘", t.nav_summit) +
+        item("memory", "✦", t.nav_memory || "성경암송") +
         (isInstalled() ? "" : `<button type="button" class="sheet-item" data-install><span class="sheet-ic">📲</span><span><b>${esc(t.install_app)}</b></span><span class="sheet-go">›</span></button>`);
   if (kind === "lang") return openLangSheet(page, id);
   dlg.innerHTML = `<div class="v-wrap sheet">
@@ -297,6 +299,10 @@ const duo = (a, la, b, lb) => `<div class="duo">
       <div class="prose duo-col" lang="${lb}" dir="${dirOf(lb)}">${b}</div>
     </div>
   </div>`;
+
+async function bibleMemory() {
+  return `<section class="memory-page" aria-label="${esc(t.nav_memory || "성경암송")}"><iframe class="memory-frame" src="memory/index.html" title="성경암송" loading="eager" referrerpolicy="same-origin"></iframe></section>`;
+}
 
 // ---------- 화면들 ----------
 async function home() {

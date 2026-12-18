@@ -1,0 +1,5 @@
+scripts/memory-test-server.cjs
+scripts/*test*
+supabase/
+docs/
+memory/vendor-entry.js
