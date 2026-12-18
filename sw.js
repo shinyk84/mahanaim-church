@@ -7,6 +7,7 @@ self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 
 self.addEventListener("fetch", (e) => {
   const req = e.request;
+  if (new URL(req.url).pathname === "/api/memory-config") return;
   if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return; // 유튜브·폰트 등은 건드리지 않음
   e.respondWith(
     fetch(req)
