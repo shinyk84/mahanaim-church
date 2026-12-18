@@ -71,7 +71,7 @@ a { color: inherit; }
   border-bottom: 1px solid var(--line);
 }
 /* 방패 로고처럼 남색|초록으로 나뉜 얇은 띠 */
-.top::before, .split-bar {
+.split-bar {
   content: ""; display: block; height: 4px;
   background: linear-gradient(90deg, var(--brand-navy) 0 50%, var(--brand-green) 50% 100%);
 }
@@ -823,7 +823,6 @@ p.sub2 { margin: 2px 0 0; }
   .top-inner { padding: 8px 12px; flex-wrap: nowrap; justify-content: space-between; }
   .langs { padding: 0; margin: 0; }
   .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 8px; padding-inline-end: 12px; }
-  .top::before { flex: 0 0 100%; }
   .top .top-inner { flex: 1 1 auto; min-width: 0; }
   .langs .lang2, .langs .soon { display: none; }
   body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
@@ -981,7 +980,6 @@ p.sub2 { margin: 2px 0 0; }
 /* PC 헤더: 윗줄 = 로고 + 언어 선택(+앱 설치), 아랫줄 = 메뉴 (메뉴 이름이 긴 언어도 한 줄) */
 @media (min-width: 701px) {
   .top { display: grid; grid-template-columns: 1fr minmax(0, 828px) 1fr; column-gap: 16px; }
-  .top::before { grid-column: 1 / -1; }
   .top-inner { display: contents; }
   .brand { grid-column: 2; grid-row: 2; padding-top: 10px; align-self: center; }
   .langs { grid-column: 2; grid-row: 2; justify-self: end; align-self: center; max-width: none; margin: 0; padding: 10px 0 0; }
