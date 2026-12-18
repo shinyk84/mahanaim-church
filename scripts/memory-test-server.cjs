@@ -4,7 +4,7 @@ const root=path.resolve(__dirname,'..');
 async function start(){
  const {PGlite}=await import('@electric-sql/pglite');const db=new PGlite();
  await db.exec(`create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;grant usage on schema auth to authenticated,anon;grant execute on function auth.uid() to authenticated,anon;`);
- await db.exec(fs.readFileSync(path.join(root,'supabase/migrations/001_memory.sql'),'utf8'));
+ for(const file of fs.readdirSync(path.join(root,'supabase/migrations')).filter(f=>f.endsWith('.sql')).sort())await db.exec(fs.readFileSync(path.join(root,'supabase/migrations',file),'utf8'));
  const users=new Map();let serial=Promise.resolve();
  function token(id){const t=Math.floor(Date.now()/1000),b=o=>Buffer.from(JSON.stringify(o)).toString('base64url');return b({alg:'HS256',typ:'JWT'})+'.'+b({sub:id,aud:'authenticated',role:'authenticated',iat:t,exp:t+3600})+'.'+Buffer.from('local-test-only').toString('base64url');}
  const server=http.createServer(async(req,res)=>{

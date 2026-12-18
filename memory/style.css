@@ -31,3 +31,7 @@ dialog{width:min(460px,calc(100% - 32px));max-height:85dvh;overflow:auto;border:
 #pair-qr{display:block;width:240px;max-width:100%;height:auto;margin:16px auto;background:white}.pair-link,#recovery-code{display:block;width:100%;box-sizing:border-box;min-height:80px;background:#102f29;color:#f3e1af;border:1px solid #9bb99480;border-radius:4px;padding:10px;overflow-wrap:anywhere;font-size:14px}#recovery-code{min-height:46px;margin:14px 0}.device-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0}#save-status{font-size:11px;color:#9fb9a6;padding:3px 12px}
 
 .menu-list button.primary{background:#efd07f;color:#173a2d}
+
+.set-picker{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 24px}.set-choice{padding:12px;text-align:left;border:1px solid #abc0a440;border-radius:4px;background:#1c4436;color:#dbe7cc}.set-choice strong{display:block;color:#efd68f;margin-bottom:5px}.set-choice span{font-size:13px;line-height:1.5;display:block}.set-choice[aria-pressed=true]{border-color:#efd07f;background:#2b5140}.memory-home{padding-top:12px}.memory-home h1{font-size:28px;line-height:1.5}.memory-home .eyebrow{margin-bottom:10px}
+
+.set-choice:last-child:nth-child(odd){grid-column:1/-1}
