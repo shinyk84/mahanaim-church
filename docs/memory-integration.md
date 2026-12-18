@@ -73,7 +73,7 @@ node --test scripts/verses.test.cjs
 - DB·동기화·공개 설정 검사 11개, 기존 본문 API 5개 검사 통과.
 - 실제 PostgreSQL 엔진(PGlite)에서 권한 차단, 다른 암송자 격리, 중복 이벤트, 전체 회상 조건, 두 방향 QR·승인·만료·재사용, 이전 소속 기록 차단, 연결 해제, 복구 코드 교체, 오프라인 시간순 병합·초기화, 503건 페이지 처리 통과.
 - Chrome의 별도 브라우저 3개로 두 방향 QR 연결, 기존 기기의 승인 전 접근 차단, 다른 암송자 격리, 통신 중단 중 기록→재접속/새로고침→다른 기기 반영 검증. 페이지 오류 0개. 390px 모바일 연결 메뉴도 직접 확인했으며 너비 넘침이 없고 주요 버튼 대비를 보완했다.
-- 이 검사는 로컬 Auth/API 대역과 실제 SQL을 사용했다. **이후 동일 흐름을 실제 Supabase Auth·DB와 실제 본문 API로도 실행해 통과했다.** 검사용 익명 기기 계정 3개는 일반 사용자와 분리되어 있다.
+- 이 검사는 로컬 Auth/API 대역과 실제 SQL을 사용했다. **이후 동일 흐름을 실제 Supabase Auth·DB와 실제 본문 API로도 실행해 통과했다.** 검사용 익명 기기 계정은 일반 사용자와 분리되어 있다.
 
 서로 다른 Chrome 컨텍스트의 실서버 검증은 완료했다. 실제 PC/휴대폰 기기로 추가 확인할 항목은 신규 시작, 양방향 연결, 승인 거부, 네트워크 복귀, 복구 코드, 연결 해제, 다른 사람 기록 분리, 교회 iframe/독립 QR 화면의 같은 기록 공유를 확인한다. 무료 프로젝트의 실제 인증 한도, CAPTCHA 설정 및 운영 정책도 이때 확인한다.
 
@@ -106,3 +106,16 @@ Supabase 보안·성능·상태 점검 완료. critical/warning은 없었다. pr
 https://supabase.com/docs/guides/database/database-linter?lint=0008_rls_enabled_no_policy
 
 공개 API 함수는 SECURITY INVOKER이고, 실제 권한 처리는 노출되지 않은 memory_private 스키마의 함수가 수행한다. 해당 함수들도 auth.uid()와 기기 소속을 매번 확인한다.
+
+
+## 공개 배포 확인과 후속 수정
+
+- PR #1: https://github.com/shinyk84/mahanaim-church/pull/1 (병합 완료).
+- 공개 주소: https://mahanaim-church.vercel.app/#/ko/memory
+- Vercel cleanUrls가 /memory/index.html을 /memory로 바꾸어 상대 스타일·스크립트가 루트에서 요청되는 오류를 공개 검증 중 발견했다. 문서 기준 경로 /memory/와 QR 절대 경로를 적용했다.
+- 사용자 요청에 따라 사이트 상단 초록·파랑 헤더 장식 띠를 제거했다.
+- PR #2: https://github.com/shinyk84/mahanaim-church/pull/2 (병합 완료, 1140eff).
+- 수정 후 공개 사이트에서도 실제 Supabase와 양방향 QR, 원래 기기 승인, 다른 사용자 분리, 통신 중단 결과 재전송·새로고침 후 복구를 검증했다. 페이지 오류 0개.
+- 교회 메뉴 진입 iframe에서 정상 디자인, 본문 불러오기, 동기화됨 표시를 확인했다. 헤더 pseudo-element의 장식도 제거되었음을 확인했다.
+- DB·동기화·설정·점검 11개 및 본문 API 5개 검사 통과. 공용 상태 조회는 개인 기록을 반환하지 않고 익명 쓰기가 차단된다.
+- GitHub 자동 점검은 3일 간격으로 활성화되어 있고 첫 실행 성공을 확인했다. 기존 설교 영상 자동 갱신도 실제 새 자료가 있을 때 커밋을 남긴다. 그래도 GitHub 60일 무활동 제한이나 Supabase 무료 정책이 없어지는 것은 아니다.
