@@ -146,3 +146,5 @@ https://supabase.com/docs/guides/database/database-linter?lint=0008_rls_enabled_
 - 검증: DB·권한·복습·세트·교차 회상 검사 20개 통과. 모바일 Chrome에서 5세트, 랜덤 단계 진행, 부분 단계 완료 차단, 새로고침 동일 가림 유지, 13절 묶음의 절 단위 표시와 가로 넘침 없음 확인. 기존 QR/동기화/통신 중단 회복 검사도 변경된 UI로 통과했다.
 - 서버 점검에는 공통 Auth의 유출 비밀번호 보호 꺼짐 경고가 있었다. 이 앱은 비밀번호를 입력받지 않는 익명 인증 방식이다. 추후 비밀번호 로그인을 추가할 때 보호 설정을 검토해야 한다: https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection
 - 교차 회상은 직전 제시 효과를 줄이도록 구성한 것이며, 실제 장기기억 향상을 측정해 입증했다는 의미는 아니다. 자가 보고 회상 기록이라는 기존 한계는 유지한다.
+
+- 공개 반영: PR #3 https://github.com/shinyk84/mahanaim-church/pull/3 병합 완료. 공개 교회 사이트 390px 화면에서 1~5세트 순서, 랜덤 진행(예: 3→0→4→3), 실제 서버 동기화와 페이지 오류 0개를 확인했다.
