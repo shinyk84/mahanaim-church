@@ -1,10 +1,12 @@
 import {test,before,after} from 'node:test';
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
+import {readFile,readdir} from 'node:fs/promises';
 import {PGlite} from '@electric-sql/pglite';
 import {randomUUID,createHash} from 'node:crypto';
 import {project} from '../memory/sync-core.mjs';
 let db;
+const legacyProfile=randomUUID(),legacyEvent=reviewLegacy();
+function reviewLegacy(){return {id:randomUUID(),kind:"review",card:0,grade:"good",full:true,at:"2026-12-01T03:00:00Z"};}
 const users=Array.from({length:8},()=>randomUUID());
 const blank=Array.from({length:6},()=>({}));
 const digest=s=>createHash('sha256').update(s).digest('hex');
@@ -12,7 +14,13 @@ before(async()=>{
  db=new PGlite();
  await db.exec(`create role anon;create role authenticated;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;grant usage on schema auth to authenticated,anon;grant execute on function auth.uid() to authenticated,anon;`);
  for(const uid of users)await db.query('insert into auth.users values($1)',[uid]);
- await db.exec(await readFile(new URL('../supabase/migrations/001_memory.sql',import.meta.url),'utf8'));
+ for(const file of (await readdir(new URL('../supabase/migrations/',import.meta.url))).filter(f=>f.endsWith('.sql')).sort()){
+  if(file!=='001_memory.sql'){
+   const exists=await db.query('select id from memory_private.profiles where id=$1',[legacyProfile]);
+   if(!exists.rows.length){const seed=blank.map((m,i)=>i===2?{level:3,spacedPasses:7,dueAt:'2027-01-01T00:00:00Z'}:m);await db.query('insert into memory_private.profiles(id,seed,revision) values($1,$2::jsonb,1)',[legacyProfile,JSON.stringify(seed)]);await db.query('insert into memory_private.events values($1,$2,1,$3::jsonb)',[legacyProfile,legacyEvent.id,JSON.stringify(legacyEvent)]);}
+  }
+  await db.exec(await readFile(new URL('../supabase/migrations/'+file,import.meta.url),'utf8'));
+ }
 });
 after(async()=>{await db?.close();});
 async function as(user,sql,params=[]){
@@ -94,4 +102,14 @@ test('health query exposes only the schema probe, with no anonymous write permis
  await assert.rejects(()=>as(null,'update public.memory_service_status set schema_version=99'),/permission denied/);
  const rows=await db.query("select count(*)::int as n from pg_proc p join pg_namespace s on s.oid=p.pronamespace where s.nspname='public' and p.proname like 'memory_%' and prosecdef");
  assert.equal(rows.rows[0].n,0);
+});
+
+test('live-schema upgrade preserves the first six baselines and existing events',async()=>{
+ const row=(await db.query('select seed,revision from memory_private.profiles where id=$1',[legacyProfile])).rows[0];
+ assert.equal(row.seed.length,55);assert.equal(row.seed[2].spacedPasses,7);assert.equal(row.revision,1);
+ const event=(await db.query('select payload from memory_private.events where id=$1',[legacyEvent.id])).rows[0];assert.equal(event.payload.id,legacyEvent.id);
+});
+test('new-set references synchronize through the same isolated learner history',async()=>{
+ const u=users[7];await boot(u);const e=review(54);const reply=await sync(u,[e]);assert.equal(reply.seed.length,55);assert.equal(project(reply.seed,reply.events.map(r=>r.event))[54].level,3);
+ await assert.rejects(()=>sync(u,[review(55)]),/INVALID_REVIEW/);
 });

@@ -1,3 +1,4 @@
+import {EXTRA_NODES} from './catalog.mjs';
 import{cleanMemory}from './memory.mjs';
 export const KEY='scripture-garden-quest-v1';
 export const COURSES=[{id:'beginner',name:'초신자',subtitle:'말씀 익히기',description:'따라 쓰고, 의미 단위로 기억한 뒤 한 절 전체를 암송해요.'},{id:'leader',name:'중직자',subtitle:'말씀 새기기',description:'초성으로 한 절 전체를 연습하고, 어려운 문장을 다시 익혀요.'},{id:'evangelist',name:'전도자',subtitle:'말씀 전하기',description:'주제만 보고 성구와 장절을 떠올리고 의미를 연결해요.'}];
@@ -14,7 +15,8 @@ export const NODES=[
 {id:'love',chapter:-1,book:'ROM',name:'하나님의 사랑',theme:'우리를 향한 사랑',ref:'로마서 5:8',ch:5,v:8,x:.5,y:.48,groups:[5,4,6],keywords:[5,8,13],description:'우리를 향한 하나님의 사랑을 기억해요.'},
 {id:'child',chapter:-1,book:'JOH',name:'하나님의 자녀',theme:'하나님의 자녀',ref:'요한복음 1:12',ch:1,v:12,x:.5,y:.48,groups:[2,5,5],keywords:[0,8,10],description:'예수님을 영접하는 자에게 주신 말씀을 기억해요.'},
 {id:'way',chapter:-1,book:'JOH',name:'길과 진리와 생명',theme:'예수 그리스도',ref:'요한복음 14:6',ch:14,v:6,x:.5,y:.48,groups:[2,5,3,4],keywords:[4,5,6],description:'길과 진리와 생명이신 예수님의 말씀을 기억해요.'},
-{id:'citizen',chapter:-1,book:'PHI',name:'천국 시민',theme:'하늘의 시민권',ref:'빌립보서 3:20',ch:3,v:20,x:.5,y:.48,groups:[5,3,5],keywords:[2,3,11],description:'하늘의 시민권을 가진 소망을 기억해요.'}
+{id:'citizen',chapter:-1,book:'PHI',name:'천국 시민',theme:'하늘의 시민권',ref:'빌립보서 3:20',ch:3,v:20,x:.5,y:.48,groups:[5,3,5],keywords:[2,3,11],description:'하늘의 시민권을 가진 소망을 기억해요.'},
+...EXTRA_NODES
 
 ];
 export function chapterIds(chapter){return NODES.map((n,i)=>n.chapter===chapter?i:-1).filter(i=>i>=0);}

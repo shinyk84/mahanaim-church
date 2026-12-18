@@ -10,14 +10,19 @@ def close(p):p.locator('#close-dialog').click()
 def qr(p,direction):
  menu(p);p.locator('#'+direction).click();p.locator('.pair-link').wait_for(state='attached');return p.locator('.pair-link').input_value()
 def record(p,wait=True,disconnect=None):
- p.locator('#mix-start').click();p.locator('#reveal').wait_for()
- if disconnect:disconnect.set_offline(True)
- p.locator('#reveal').click()
- p.locator('#whole-challenge').click();p.locator('#reveal').click()
- p.locator('#whole-challenge').click();p.locator('#reveal').click()
- p.locator('#whole-challenge').click();p.locator('#reveal').click()
- p.locator('[data-grade=good]').click()
- if wait:ready(p)
+ before=mastered(p)
+ p.locator('#mix-start').click()
+ for attempt in range(100):
+  p.locator('#reveal').wait_for();p.locator('#reveal').click()
+  if p.locator('[data-grade=good]').count():
+   is_new=p.evaluate("""()=>{const b=JSON.parse(sessionStorage.getItem('scripture-garden-quest-v1-mix-v4-first'));const id=b.queue[0].id,s=JSON.parse(localStorage.getItem('scripture-garden-quest-v1'));return (id===3?s.nodes[id].groupMemory:s.nodes[id].memory).level<3;}""")
+   if disconnect and is_new:disconnect.set_offline(True)
+   p.locator('[data-grade=good]').click()
+   if mastered(p)>before:
+    if wait:ready(p)
+    return
+  else:p.locator('#whole-challenge').click()
+ raise AssertionError('No full recall completed')
 def mastered(p):return p.evaluate("""key=>{const s=JSON.parse(localStorage.getItem(key));return s.nodes.slice(0,6).filter((n,i)=>(i===3?n.groupMemory:n.memory)?.level===3).length;}""",KEY)
 with sync_playwright() as pw:
  browser=pw.chromium.launch(executable_path=r'C:\Program Files\Google\Chrome\Application\chrome.exe',headless=True)

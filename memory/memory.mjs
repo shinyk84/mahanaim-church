@@ -35,6 +35,6 @@ export function reviewDelayLabel(dueAt,now=new Date()){
 }
 export function previewReview(value,grade,options={}){const now=options.now||new Date();const result=gradeMemory(value,grade,{...options,now});return {label:reviewDelayLabel(result.memory.dueAt,now),dueAt:result.memory.dueAt,kind:result.kind};}
 
-export const MASK_STAGES=[.2,.5,.8,1];
+export const MASK_STAGES=[.3,.5,.8,1];
 export function makeMaskOrders(parts,mistakes={},successes={},rng=Math.random){let offset=0;return parts.map(p=>{const words=p.split(/\s+/),order=shuffle(words.map((_,i)=>i),rng);order.sort((a,b)=>(mistakes[offset+b]||0)/(1+(successes[offset+b]||0))-(mistakes[offset+a]||0)/(1+(successes[offset+a]||0)));offset+=words.length;return order;});}
 export function progressiveMask(parts,stage,orders){const ratio=MASK_STAGES[Math.max(0,Math.min(3,stage))];return parts.map((p,line)=>{const words=p.split(/\s+/),o=orders?.[line],valid=Array.isArray(o)&&o.length===words.length&&new Set(o).size===words.length&&o.every(i=>Number.isInteger(i)&&i>=0&&i<words.length),order=valid?o:words.map((_,i)=>i),count=ratio===1?words.length:Math.min(words.length-1,Math.max(1,Math.ceil(words.length*ratio))),hidden=new Set(order.slice(0,count));return words.map((word,i)=>({word,hidden:hidden.has(i)}));});}
