@@ -9,7 +9,7 @@ export function cloudMenu({cloud,showDialog,dialog}){
  const action=(id,fn)=>document.getElementById(id).onclick=async()=>{try{await fn();}catch(e){error(e);}};
  async function create(direction){
   await cloud.ready();const secret=randomSecret(),ticket=await cloud.rpc('memory_pair_create',{direction,secret_hash:await hash(secret)});activeTicket=ticket;
-  const url=new URL('index.html',location.href);url.hash='pair='+ticket+'.'+secret;
+  const url=new URL('/memory/index.html',location.origin);url.hash='pair='+ticket+'.'+secret;
   html('<h2>'+(direction==='receive'?'스마트폰 기록을 이 기기로':'이 기기 기록을 스마트폰으로')+'</h2><p>스마트폰 카메라로 QR을 스캔해요.</p><canvas id="pair-qr" aria-label="기기 연결 QR"></canvas><p>확인 번호 <strong>'+esc(ticket.slice(0,6).toUpperCase())+'</strong> · 5분 안에 연결해요.</p><p id="pair-status" role="status">상대 기기의 확인을 기다려요.</p><div id="pair-approve"></div><details><summary>QR이 열리지 않나요?</summary><p>아래 주소를 다른 기기의 브라우저에 붙여 넣어요. 이 주소는 다른 사람에게 보내지 마세요.</p><textarea readonly class="pair-link" aria-label="기기 연결 주소">'+esc(url.href)+'</textarea></details>');
   await toCanvas(document.getElementById('pair-qr'),url.href,{width:240,margin:2,errorCorrectionLevel:'M'});
   expires=Date.now()+300000;watch(ticket,true);
