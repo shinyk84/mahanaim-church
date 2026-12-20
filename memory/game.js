@@ -12,7 +12,7 @@ try{state=clean(JSON.parse(localStorage.getItem(profile)));}catch{state=fresh();
 const cache=new Map();
 let setId='first';try{setId=localStorage.getItem(KEY+'-selected-set')||'first';}catch{}
 const activeSet=()=>SETS.find(s=>s.id===setId)||SETS[0];
-const batchKey=()=>profile+'-mix-v4-'+activeSet().id;
+const batchKey=(set=activeSet())=>profile+'-mix-v4-'+set.id;
 const allMemories=()=>NODES.map((_,i)=>memory(i));
 function clearBatches(){for(const set of SETS){const key=KEY+'-mix-v4-'+set.id;localStorage.removeItem(key);sessionStorage.removeItem(key);}sessionStorage.removeItem(KEY+'-mix-batch');}
 
@@ -23,10 +23,10 @@ function mission(text){$('#app').dataset.focus=selected===null?'false':'true';$(
 function sync(){$('#save-status').hidden=demo;$('#profile-badge').hidden=!demo;$('#set-context').hidden=selected===null;$('#set-context').textContent=activeSet().label;document.title='구원의 길 · 말씀 암송';}
 function queue(){return activeSet().ids.filter(i=>isDue(memory(i))).sort((a,b)=>Date.parse(memory(a).dueAt)-Date.parse(memory(b).dueAt));}
 function button(id,text,primary=true){return '<button class="'+(primary?'primary':'secondary')+'" id="'+id+'">'+text+'</button>';}
-function readBatch(){
- const key=batchKey();
+function readBatch(set=activeSet()){
+ const key=batchKey(set);
  for(const storage of [localStorage,sessionStorage]){
-  try{const b=JSON.parse(storage.getItem(key));if(!validSession(b,activeSet()))continue;
+  try{const b=JSON.parse(storage.getItem(key));if(!validSession(b,set))continue;
    if(storage===sessionStorage){localStorage.setItem(key,JSON.stringify(b));sessionStorage.removeItem(key);}
    return b;
   }catch{}
@@ -96,6 +96,7 @@ const cloud=new MemoryCloud({key:KEY,seed:NODES.map((_,i)=>cleanMemory(i===3?act
 const deviceMenu=cloudMenu({cloud,showDialog,dialog:$('#dialog')});
 const pairToken=new URLSearchParams(location.hash.slice(1)).get('pair');
 if(pairToken)history.replaceState(null,'',location.pathname+location.search);
+for(const set of SETS)readBatch(set);
 state.visits++;save();home();
 if(!demo)void cloud.init().then(()=>{if(pairToken)void deviceMenu.openToken(pairToken);});
 addEventListener('online',()=>{if(!demo)void (cloud.initialized?cloud.sync():cloud.init());});

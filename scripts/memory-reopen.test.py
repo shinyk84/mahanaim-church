@@ -39,6 +39,9 @@ with sync_playwright() as pw,TemporaryDirectory(prefix='mahanaim-reopen-') as di
  # Existing open tabs' legacy sessionStorage progress is moved automatically.
  legacy=read(page,BATCH);page.evaluate('(x)=>{sessionStorage.setItem(x.key,JSON.stringify(x.value));localStorage.removeItem(x.key)}',{'key':BATCH,'value':legacy});page.reload();ready(page)
  assert read(page,BATCH)==legacy;assert page.evaluate('k=>sessionStorage.getItem(k)',BATCH) is None
+ page.evaluate('''async()=>{const {SETS}=await import('/memory/catalog.mjs');const {fresh}=await import('/memory/core.mjs');const {createSession}=await import('/memory/interleave.mjs');const set=SETS.find(s=>s.id==='blessings'),key='scripture-garden-quest-v1-mix-v4-blessings';sessionStorage.setItem(key,JSON.stringify(createSession(set.ids,fresh().nodes.map(n=>n.memory),{setId:set.id})));localStorage.removeItem(key);}''')
+ page.reload();ready(page);assert read(page,KEY+'-mix-v4-blessings') is not None;assert page.evaluate('k=>sessionStorage.getItem(k)',KEY+'-mix-v4-blessings') is None
+
  # Removing a completed queue must not resurrect a leftover legacy queue.
  page.evaluate('''async k=>{const {SETS}=await import('/memory/catalog.mjs');const {createSession}=await import('/memory/interleave.mjs');const {fresh}=await import('/memory/core.mjs');const b=createSession(SETS[0].ids,fresh().nodes.map(n=>n.memory));b.ids=b.ids.slice(0,3);b.queue=b.ids.map(id=>({id,stage:3}));b.results=[];localStorage.setItem(k,JSON.stringify(b));sessionStorage.setItem(k,JSON.stringify(b));}''',BATCH)
  page.reload();ready(page);page.locator('#mix-start').click()
@@ -46,4 +49,4 @@ with sync_playwright() as pw,TemporaryDirectory(prefix='mahanaim-reopen-') as di
  page.locator('.set-summary').wait_for();assert read(page,BATCH) is None;assert page.evaluate('k=>sessionStorage.getItem(k)',BATCH) is None
  context.close()
  assert Path(directory).resolve().is_relative_to(Path(gettempdir()).resolve())
- print(json.dumps({'new_tab_resume':True,'browser_restart_same_stage_and_mask':True,'completed_schedule_retained':True,'same_learner_retained':True,'legacy_progress_migrated':True,'finished_queue_not_resurrected':True}))
+ print(json.dumps({'new_tab_resume':True,'browser_restart_same_stage_and_mask':True,'completed_schedule_retained':True,'same_learner_retained':True,'legacy_progress_all_sets_migrated':True,'finished_queue_not_resurrected':True}))
