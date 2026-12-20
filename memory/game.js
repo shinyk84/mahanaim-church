@@ -14,7 +14,7 @@ let setId='first';try{setId=localStorage.getItem(KEY+'-selected-set')||'first';}
 const activeSet=()=>SETS.find(s=>s.id===setId)||SETS[0];
 const batchKey=()=>profile+'-mix-v4-'+activeSet().id;
 const allMemories=()=>NODES.map((_,i)=>memory(i));
-function clearBatches(){for(const set of SETS)sessionStorage.removeItem(KEY+'-mix-v4-'+set.id);sessionStorage.removeItem(KEY+'-mix-batch');}
+function clearBatches(){for(const set of SETS){const key=KEY+'-mix-v4-'+set.id;localStorage.removeItem(key);sessionStorage.removeItem(key);}sessionStorage.removeItem(KEY+'-mix-batch');}
 
 function save(){try{localStorage.setItem(profile,JSON.stringify(state));}catch{$('#save-status').textContent='기록을 저장하지 못했어요.';}}
 function memory(id){return cleanMemory(id===3?state.nodes[id].groupMemory:state.nodes[id].memory);}
@@ -23,8 +23,17 @@ function mission(text){$('#app').dataset.focus=selected===null?'false':'true';$(
 function sync(){$('#save-status').hidden=demo;$('#profile-badge').hidden=!demo;$('#set-context').hidden=selected===null;$('#set-context').textContent=activeSet().label;document.title='구원의 길 · 말씀 암송';}
 function queue(){return activeSet().ids.filter(i=>isDue(memory(i))).sort((a,b)=>Date.parse(memory(a).dueAt)-Date.parse(memory(b).dueAt));}
 function button(id,text,primary=true){return '<button class="'+(primary?'primary':'secondary')+'" id="'+id+'">'+text+'</button>';}
-function readBatch(){try{const b=JSON.parse(sessionStorage.getItem(batchKey()));if(validSession(b,activeSet()))return b;}catch{}return null;}
-function saveBatch(){if(batch)sessionStorage.setItem(batchKey(),JSON.stringify(batch));else sessionStorage.removeItem(batchKey());}
+function readBatch(){
+ const key=batchKey();
+ for(const storage of [localStorage,sessionStorage]){
+  try{const b=JSON.parse(storage.getItem(key));if(!validSession(b,activeSet()))continue;
+   if(storage===sessionStorage){localStorage.setItem(key,JSON.stringify(b));sessionStorage.removeItem(key);}
+   return b;
+  }catch{}
+ }
+ return null;
+}
+function saveBatch(){const key=batchKey();if(batch)localStorage.setItem(key,JSON.stringify(batch));else localStorage.removeItem(key);sessionStorage.removeItem(key);}
 function startMix(includeFuture=false){batch=readBatch()||createSession(activeSet().ids,allMemories(),{setId:activeSet().id,includeFuture});saveBatch();activeMix=true;nextMix();}
 function nextMix(){if(!batch?.queue.length){mixDone();return;}activeMix=true;openPlace(batch.queue[0].id,false,true);}
 function mixDone(){const finished=batch,results=Array.isArray(finished?.results)?finished.results:[],total=finished?.ids.length||results.length,remembered=results.filter(r=>r.grade==='good').length;batch=null;saveBatch();activeMix=false;epoch++;selected=null;session=null;sync();mission('이번 암송을 마쳤어요.');$('#app').dataset.summary='true';$('#dock').innerHTML='<div class="set-summary"><h2>이번 암송 결과</h2><p class="summary-count">'+total+'묶음 확인 · 암기 완료 '+remembered+' · 다시 암기 '+(results.length-remembered)+'</p><div class="summary-schedule" aria-label="세트 복습 일정">'+results.map(r=>'<div class="summary-item"><strong>'+NODES[r.id].ref+'</strong><span>'+(r.grade==='good'?'암기 완료':'다시 암기')+'</span><time>'+dueLabel(memory(r.id))+'</time></div>').join('')+'</div><div class="actions">'+button('mix-home','목록으로')+(queue().length?button('due-now','복습할 말씀 보기',false):'')+'</div></div>';$('#mix-home').onclick=home;if($('#due-now'))$('#due-now').onclick=()=>startMix(false,true);resize();}

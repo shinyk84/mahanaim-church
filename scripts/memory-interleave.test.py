@@ -4,7 +4,7 @@ import json,tempfile
 URL='http://127.0.0.1:8777/memory/index.html'
 KEY='scripture-garden-quest-v1'
 def current(page,set_id='first'):
- return page.evaluate('(k)=>JSON.parse(sessionStorage.getItem(k)).queue[0]',KEY+'-mix-v4-'+set_id)
+ return page.evaluate('(k)=>JSON.parse(localStorage.getItem(k)).queue[0]',KEY+'-mix-v4-'+set_id)
 with sync_playwright() as pw:
  browser=pw.chromium.launch(executable_path=r'C:\Program Files\Google\Chrome\Application\chrome.exe',headless=True)
  page=browser.new_page(viewport={'width':390,'height':844});errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
@@ -30,11 +30,11 @@ with sync_playwright() as pw:
  page.locator('#mix-home').click()
  for set_id in ['problems','christ','blessings','assurance']:
   page.locator('[data-set='+set_id+']').click();page.locator('#mix-start').click();page.locator('#reveal').wait_for();ticket=current(page,set_id)
-  data=page.evaluate('(k)=>JSON.parse(sessionStorage.getItem(k))',KEY+'-mix-v4-'+set_id);assert 3<=len(data['ids'])<=10
+  data=page.evaluate('(k)=>JSON.parse(localStorage.getItem(k))',KEY+'-mix-v4-'+set_id);assert 3<=len(data['ids'])<=10
   page.locator('#back').click()
  # Restore a deliberately selected long grouped passage to test verse-per-line rendering.
  page.locator('[data-set=problems]').click()
- page.evaluate('''async()=>{const {SETS}=await import('/memory/catalog.mjs');const {NODES,fresh}=await import('/memory/core.mjs');const {createSession}=await import('/memory/interleave.mjs');const set=SETS[1],id=NODES.findIndex(n=>n.ref==='누가복음 16:19–31'),memories=fresh().nodes.map(n=>n.memory);const b=createSession(set.ids,memories,{setId:set.id,firstId:id});sessionStorage.setItem('scripture-garden-quest-v1-mix-v4-problems',JSON.stringify(b));}''')
+ page.evaluate('''async()=>{const {SETS}=await import('/memory/catalog.mjs');const {NODES,fresh}=await import('/memory/core.mjs');const {createSession}=await import('/memory/interleave.mjs');const set=SETS[1],id=NODES.findIndex(n=>n.ref==='누가복음 16:19–31'),memories=fresh().nodes.map(n=>n.memory);const b=createSession(set.ids,memories,{setId:set.id,firstId:id});localStorage.setItem('scripture-garden-quest-v1-mix-v4-problems',JSON.stringify(b));}''')
  page.reload();page.locator('#mix-start').click();page.locator('#reveal').wait_for();assert page.locator('.memory-line').count()==13;assert page.locator('.passage-count').inner_text()=='13절 묶음'
  assert page.evaluate('document.documentElement.scrollWidth<=innerWidth');assert not errors,errors
  page.locator('#back').click();page.screenshot(path=str(Path(tempfile.gettempdir())/'mahanaim-memory-five-sets.png'),full_page=True)
