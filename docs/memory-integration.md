@@ -159,3 +159,5 @@ https://supabase.com/docs/guides/database/database-linter?lint=0008_rls_enabled_
 - 재현 검사에 일반 Chrome의 영구 프로필을 사용해 탭 닫기/새 탭, Chrome 완전 종료/재실행, 동일 사용자 인증·완료 기록·복습일·진행 대기열·동일 마스크 유지, 구형 진도 자동 이전, 완료 대기열 재등장 차단을 확인했다.
 - 기존 5세트 교차 회상 및 양방향 QR·통신 중단 후 전송 검사도 통과했다. scripts/memory-reopen.test.py에 재발 방지 검사를 남겼다.
 - 중간 가림 진도는 같은 브라우저에 보존하며, 다른 기기에 전달되는 서버 공유 대상은 여전히 실제 암송 완료/다시 암기 이벤트와 복습 일정이다. 다른 브라우저·앱 내 브라우저는 별도 기기와 같으므로 QR 연결이 필요하다.
+
+- 공개 반영: PR #4 https://github.com/shinyk84/mahanaim-church/pull/4 병합 및 Vercel 배포 성공. 실제 공개 주소·Supabase에서 일반 Chrome을 완전히 종료하고 다시 열어 중간 진도·동일 가림·동일 인증 사용자와 완료 기록·복습일 보존까지 확인했다.
