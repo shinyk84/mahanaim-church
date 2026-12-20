@@ -15,7 +15,7 @@ def record(p,wait=True,disconnect=None):
  for attempt in range(100):
   p.locator('#reveal').wait_for();p.locator('#reveal').click()
   if p.locator('[data-grade=good]').count():
-   is_new=p.evaluate("""()=>{const b=JSON.parse(sessionStorage.getItem('scripture-garden-quest-v1-mix-v4-first'));const id=b.queue[0].id,s=JSON.parse(localStorage.getItem('scripture-garden-quest-v1'));return (id===3?s.nodes[id].groupMemory:s.nodes[id].memory).level<3;}""")
+   is_new=p.evaluate("""()=>{const b=JSON.parse(localStorage.getItem('scripture-garden-quest-v1-mix-v4-first'));const id=b.queue[0].id,s=JSON.parse(localStorage.getItem('scripture-garden-quest-v1'));return (id===3?s.nodes[id].groupMemory:s.nodes[id].memory).level<3;}""")
    if disconnect and is_new:disconnect.set_offline(True)
    p.locator('[data-grade=good]').click()
    if mastered(p)>before:
