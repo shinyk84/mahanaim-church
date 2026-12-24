@@ -9,20 +9,27 @@
 .verse{background:#173833}
 #typed{background:#102d29;border-color:#abc0a477;resize:vertical}
 @media(max-width:480px){:root{--scripture-size:21px;--scripture-padding:13px}}
-</style></head><body data-typing-ui="aligned-v2"><main>
+
+/* One naturally wrapped line at a time, with a matching single-line editor. */
+.verse,#typed{min-height:0;height:auto;white-space:nowrap;overflow-x:auto;overflow-y:hidden;word-break:normal;overflow-wrap:normal}
+#typed{display:block;margin:4px 0 0;outline-offset:2px;color:var(--text);text-align:left}
+#typed:focus{outline:2px solid var(--accent)}
+#editor label{margin-top:12px}
+.line-measure{position:fixed!important;left:-10000px!important;top:0!important;visibility:hidden!important;pointer-events:none!important;white-space:pre-wrap!important;overflow-wrap:break-word!important;overflow:visible!important;word-break:normal!important;height:auto!important;min-height:0!important;max-height:none!important;contain:none!important}
+</style></head><body data-typing-ui="natural-lines-v3"><main>
 <header><strong>성경 타자</strong><a href="/#/ko/memory" target="_top">← 성경암송으로</a></header>
 <section id="setup"><h1>말씀을 타자로 익혀요.</h1><p class="muted">개역개정 · 5세트 63개 성구</p>
 <div class="panel"><label for="set">성구 세트</label><select id="set"></select>
 <div class="mode" aria-label="연습 방식"><button id="practiceMode" aria-pressed="true">타자 연습</button><button id="gameMode" aria-pressed="false">60초 타자 게임</button></div>
 <div id="referenceChoice"><label for="reference">시작 성구</label><select id="reference"></select></div>
-<p id="modeDescription" class="muted">말씀을 보면서 정확히 입력하고, 확인을 눌러 다음 절로 넘어가요.</p>
+<p id="modeDescription" class="muted">말씀을 보면서 한 줄씩 입력하고, 확인 또는 Enter로 다음 줄로 넘어가요.</p>
 <div class="setup-actions"><button id="start" class="primary">타자 연습 시작</button></div></div></section>
 <section id="play" hidden>
 <div class="row spaced"><span class="tag" id="playLabel"></span><button id="quit">설정으로</button></div>
 <div class="stats"><div class="stat"><span id="stat1label">진행</span><strong id="stat1">0 / 0</strong></div><div class="stat"><span id="stat2label">완료 절</span><strong id="stat2">0</strong></div><div class="stat"><span>정확도</span><strong id="accuracy">—</strong></div></div>
 <div class="panel"><div class="row"><h2 id="passageRef">말씀</h2><span class="muted" id="verseNo"></span></div><div class="progress" aria-hidden="true"><div id="bar" style="width:0%"></div></div><div id="loading" class="status" role="status"></div>
 <div id="verse" class="verse" aria-label="따라 쓸 말씀"></div>
-<div id="editor" hidden><label for="typed">위의 말씀을 그대로 입력하세요.</label><textarea id="typed" placeholder="성경 말씀을 입력하세요" spellcheck="false" autocorrect="off" autocomplete="off" rows="3"></textarea>
+<div id="editor" hidden><label for="typed">위의 한 줄을 그대로 입력하세요.</label><input type="text" id="typed" placeholder="위의 한 줄을 따라 쓰세요" spellcheck="false" autocorrect="off" autocomplete="off" enterkeyhint="next">
 <div class="row"><p class="status" id="message" aria-live="polite"></p><span class="muted" id="chars"></span></div><div class="actions"><button id="submit" class="primary" disabled>확인 · 다음 절</button></div></div>
 <button id="retry" hidden>다시 불러오기</button></div></section>
 <section id="result" hidden class="panel result"><h2 id="resultTitle">완료!</h2><p id="resultDesc" class="muted"></p><div class="stats"><div class="stat"><span>완료 성구</span><strong id="resultGroups">0</strong></div><div class="stat"><span>완료 절</span><strong id="resultVerses">0</strong></div><div class="stat"><span>평균 타속</span><strong id="resultSpeed">0</strong></div></div><div class="actions"><button id="again" class="primary">다시 시작</button><button id="back">설정으로</button></div></section>
@@ -38,7 +45,7 @@ for(const s of SETS)$('set').append(option(s.id,s.label+' · '+s.title+' ('+s.id
 $('set').append(option('all','전체 '+all.length+'개 성구'));
 const idsFor=()=> $('set').value==='all'?all:SETS.find(s=>s.id===$('set').value).ids;
 function references(){const el=$('reference');el.replaceChildren(...idsFor().map((id,i)=>option(String(i),(i+1)+'. '+NODES[id].ref)))}
-function setMode(mode){state.mode=mode;$('practiceMode').setAttribute('aria-pressed',String(mode==='practice'));$('gameMode').setAttribute('aria-pressed',String(mode==='game'));$('referenceChoice').hidden=mode==='game';$('modeDescription').textContent=mode==='game'?'선택한 세트의 말씀을 섞어 연습해요. 60초 동안 정확히 완성한 절의 글자 수가 점수가 됩니다.':'말씀을 보면서 정확히 입력하고, 확인을 눌러 다음 절로 넘어가요.';$('start').textContent=mode==='game'?'타자 게임 시작':'타자 연습 시작'}
+function setMode(mode){state.mode=mode;$('practiceMode').setAttribute('aria-pressed',String(mode==='practice'));$('gameMode').setAttribute('aria-pressed',String(mode==='game'));$('referenceChoice').hidden=mode==='game';$('modeDescription').textContent=mode==='game'?'선택한 세트의 말씀을 섞어 연습해요. 60초 동안 정확히 완성한 줄의 글자 수가 점수가 됩니다.':'말씀을 보면서 한 줄씩 입력하고, 확인 또는 Enter로 다음 줄로 넘어가요.';$('start').textContent=mode==='game'?'타자 게임 시작':'타자 연습 시작'}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function elapsed(r){return r.activeMs+(r.clock===null?0:performance.now()-r.clock)}
 function pause(r){if(r&&r.clock!==null){r.activeMs=elapsed(r);r.clock=null}}
@@ -50,11 +57,40 @@ function stats(r){const game=r.mode==='game';$('stat1label').textContent=game?'�
 async function load(id){if(cache.has(id))return cache.get(id);const n=NODES[id],end=n.v2||n.v,params=new URLSearchParams({book:n.book,ch:String(n.ch),v1:String(n.v),v2:String(end)}),res=await fetch('/api/verses?'+params),data=await res.json();if(!res.ok||data.translation!=='개역개정'||!Array.isArray(data.verses)||data.verses.length!==end-n.v+1||!data.verses.every((v,i)=>v.v===n.v+i&&typeof v.text==='string'&&v.text.trim()))throw Error('Invalid verse response');cache.set(id,data);return data}
 function begin(){state.epoch++;pause(state.run);state.composing=false;const base=idsFor().slice(),ids=state.mode==='game'?shuffle(base):base.slice(Number($('reference').value)||0);state.run={mode:state.mode,ids,group:0,verse:0,data:null,target:'',score:0,completedGroups:0,completedVerses:0,typedChars:0,activeMs:0,clock:null,ready:false,submitting:false,finished:false};$('playLabel').textContent=state.mode==='game'?'60초 말씀 타자 게임':'말씀 타자 연습';$('accuracy').textContent='—';show('play');loadGroup()}
 async function loadGroup(){const r=state.run;if(!r||r.finished)return;pause(r);r.ready=false;r.submitting=false;r.data=null;state.composing=false;const token=++state.epoch,id=r.ids[r.group];if(id===undefined){finish(r);return}const n=NODES[id];$('passageRef').textContent=n.ref;$('verseNo').textContent='';$('verse').replaceChildren();$('editor').hidden=true;$('retry').hidden=true;status('개역개정 말씀을 불러오는 중이에요.');stats(r);try{const data=await load(id);if(state.run!==r||token!==state.epoch)return;r.data=data;r.verse=0;if(typeof data.source==='string'&&data.source.startsWith('https://www.bskorea.or.kr/'))$('sourceLink').href=data.source;showVerse(r)}catch{if(state.run!==r||token!==state.epoch)return;status('말씀을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.',true);$('retry').hidden=false}}
-function showVerse(r){const item=r.data.verses[r.verse];r.target=normalize(item.text.trim());r.ready=true;r.submitting=false;state.composing=false;$('typed').value='';$('verseNo').textContent=r.data.verses.length>1?item.v+'절 · '+(r.verse+1)+' / '+r.data.verses.length:'';status('');$('editor').hidden=false;$('submit').textContent=r.verse+1<r.data.verses.length?'확인 · 다음 절':'확인 · 다음 성구';$('accuracy').textContent='—';resume(r);paint();$('typed').focus({preventScroll:true})}
-function paint(){const r=state.run;if(!r||!r.ready)return;const typed=normalize($('typed').value),a=Array.from(typed),b=Array.from(r.target),frag=document.createDocumentFragment();let correct=0;for(let i=0;i<b.length;i++){const span=document.createElement('span');span.textContent=b[i];if(i<a.length){if(a[i]===b[i]){span.className='ok';correct++}else span.className='bad'}else if(i===a.length)span.className='current';frag.append(span)}$('verse').replaceChildren(frag);syncInputHeight();$('chars').textContent=a.length+' / '+b.length+'자';$('accuracy').textContent=a.length?Math.round(100*correct/a.length)+'%':'—';const exact=typed===r.target;$('submit').disabled=!exact||state.composing||r.submitting;$('message').textContent=exact?'정확해요! 확인을 눌러 주세요.':a.length>0&&correct<a.length?'틀린 글자를 확인해 보세요.':'';$('message').className='status'+(exact?' good':a.length>0&&correct<a.length?' error':'');stats(r)}
-function syncInputHeight(){if(!$('editor').hidden){const h=$('verse').getBoundingClientRect().height;$('typed').style.minHeight=Math.max(100,Math.ceil(h))+'px'}}
-window.addEventListener('resize',syncInputHeight);
-function advance(){const r=state.run;if(!r||!r.ready||r.finished||r.submitting||state.composing||normalize($('typed').value)!==r.target)return;if(r.mode==='game'&&elapsed(r)>=60000){finish(r);return}r.submitting=true;r.ready=false;$('submit').disabled=true;pause(r);const letters=Array.from(r.target.replace(/\s/g,'')).length;r.score+=letters;r.typedChars+=letters;r.completedVerses++;$('typed').value='';if(r.verse+1<r.data.verses.length){r.verse++;showVerse(r)}else{r.completedGroups++;r.group++;loadGroup()}}
+function naturalLine(r){
+ const tail=r.fullText.slice(r.offset);
+ if(!tail)return{target:'',next:r.fullText.length};
+ const probe=document.createElement('div');probe.className='verse line-measure';probe.style.width=$('verse').getBoundingClientRect().width+'px';probe.textContent=tail;document.body.append(probe);
+ let cut=tail.length,firstTop=null,pos=0;const node=probe.firstChild,range=document.createRange();
+ for(const ch of tail){range.setStart(node,pos);range.setEnd(node,pos+ch.length);const rect=range.getBoundingClientRect();if(firstTop===null)firstTop=rect.top;else if(Math.abs(rect.top-firstTop)>2){cut=pos;break}pos+=ch.length}
+ probe.remove();
+ if(cut<1)cut=Array.from(tail)[0].length;
+ const target=tail.slice(0,cut).trimEnd()||tail.slice(0,cut);let next=r.offset+cut;
+ while(next<r.fullText.length&&/\s/.test(r.fullText[next]))next++;
+ return{target,next};
+}
+function updateLineMeta(r){
+ const item=r.data.verses[r.verse],prefix=r.data.verses.length>1?item.v+'절 · '+(r.verse+1)+' / '+r.data.verses.length+' · ':'';
+ $('verseNo').textContent=prefix+r.lineNumber+'줄';
+ $('submit').textContent=r.nextOffset<r.fullText.length?'확인 · 다음 줄':r.verse+1<r.data.verses.length?'확인 · 다음 절':'확인 · 다음 성구';
+}
+function showVerse(r){r.fullText=normalize(r.data.verses[r.verse].text.trim());r.offset=0;r.lineNumber=1;showLine(r)}
+function showLine(r){
+ r.ready=true;r.submitting=false;state.composing=false;$('typed').value='';status('');$('editor').hidden=false;
+ const line=naturalLine(r);r.target=line.target;r.nextOffset=line.next;
+ updateLineMeta(r);$('accuracy').textContent='—';resume(r);paint();$('typed').focus({preventScroll:true});
+}
+function paint(){const r=state.run;if(!r||!r.ready)return;const typed=normalize($('typed').value),a=Array.from(typed),b=Array.from(r.target),frag=document.createDocumentFragment();let correct=0;for(let i=0;i<b.length;i++){const span=document.createElement('span');span.textContent=b[i];if(i<a.length){if(a[i]===b[i]){span.className='ok';correct++}else span.className='bad'}else if(i===a.length)span.className='current';frag.append(span)}$('verse').replaceChildren(frag);$('chars').textContent=a.length+' / '+b.length+'자';$('accuracy').textContent=a.length?Math.round(100*correct/a.length)+'%':'—';const exact=typed===r.target;$('submit').disabled=!exact||state.composing||r.submitting;$('message').textContent=exact?'정확해요! 확인을 눌러 주세요.':a.length>0&&correct<a.length?'틀린 글자를 확인해 보세요.':'';$('message').className='status'+(exact?' good':a.length>0&&correct<a.length?' error':'');stats(r)}
+let resizeFrame=0;
+function reflowLine(){
+ const r=state.run;if(!r||!r.ready||r.finished||state.composing)return;
+ const typed=normalize($('typed').value),line=naturalLine(r);
+ // Keep any already entered text intact even if resizing makes the new line shorter.
+ if(typed&&(!line.target.startsWith(typed)||typed.length>line.target.length))return;
+ r.target=line.target;r.nextOffset=line.next;updateLineMeta(r);paint();
+}
+window.addEventListener('resize',()=>{cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(reflowLine)});
+function advance(){const r=state.run;if(!r||!r.ready||r.finished||r.submitting||state.composing||normalize($('typed').value)!==r.target)return;if(r.mode==='game'&&elapsed(r)>=60000){finish(r);return}r.submitting=true;r.ready=false;$('submit').disabled=true;pause(r);const letters=Array.from(r.target.replace(/\s/g,'')).length;r.score+=letters;r.typedChars+=letters;$('typed').value='';if(r.nextOffset<r.fullText.length){r.offset=r.nextOffset;r.lineNumber++;showLine(r);return}r.completedVerses++;if(r.verse+1<r.data.verses.length){r.verse++;showVerse(r)}else{r.completedGroups++;r.group++;loadGroup()}}
 function finish(r){if(!r||r.finished)return;pause(r);r.ready=false;r.finished=true;state.epoch++;state.composing=false;show('result');$('resultTitle').textContent=r.mode==='game'?r.score+'점!':'말씀 연습 완료!';$('resultDesc').textContent=r.mode==='game'?'정확하게 완성한 글자 '+r.score+'자':'선택한 말씀을 끝까지 입력했어요.';$('resultGroups').textContent=r.completedGroups+' / '+r.ids.length;$('resultVerses').textContent=r.completedVerses;$('resultSpeed').textContent=(r.activeMs?Math.round(r.typedChars/(Math.max(1,r.mode==='game'?Math.min(r.activeMs,60000):r.activeMs)/60000)):0)+'자/분'}
 $('set').addEventListener('change',references);$('practiceMode').onclick=()=>setMode('practice');$('gameMode').onclick=()=>setMode('game');$('start').onclick=begin;$('again').onclick=begin;$('back').onclick=setup;$('quit').onclick=setup;$('retry').onclick=loadGroup;$('submit').onclick=advance;
 $('typed').addEventListener('compositionstart',()=>{state.composing=true;$('submit').disabled=true});$('typed').addEventListener('compositionend',()=>{state.composing=false;paint()});$('typed').addEventListener('input',()=>{if(!state.composing)paint()});$('typed').addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing||state.composing||e.keyCode===229)return;e.preventDefault();advance()});
