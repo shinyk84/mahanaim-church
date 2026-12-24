@@ -32,7 +32,7 @@ jobs:
             for(let i=0;i<20;i++){
               try{
                 const reply=await page.goto(url+'?check='+Date.now(),{waitUntil:'domcontentloaded',timeout:20000});
-                if(reply?.ok()&&await page.locator('body[data-typing-ui="aligned-v2"]').count()){deployed=true;break}
+                if(reply?.ok()&&await page.locator('body[data-typing-ui="natural-lines-v3"]').count()){deployed=true;break}
               }catch{}
               await new Promise(r=>setTimeout(r,6000));
             }
@@ -53,9 +53,16 @@ jobs:
               console.log('Matching typography at',style.fontSize);
             }
             await checkStyle();
+            const desktopLength=(await page.locator('#verse').textContent()).length;
             await page.setViewportSize({width:390,height:844});
+            await page.waitForTimeout(200);
             await checkStyle();
+            const mobileLength=(await page.locator('#verse').textContent()).length;
+            assert(mobileLength<desktopLength,'The line did not reflow for mobile width');
             await page.setViewportSize({width:1000,height:900});
+            await page.waitForTimeout(200);
+            assert((await page.locator('#verse').textContent()).length===desktopLength,'Desktop line did not reflow back');
+            console.log('Natural desktop/mobile line reflow passed');
             async function enterExact(){
               const verse=await page.locator('#verse').textContent();
               assert(verse?.trim(),'Empty exercise body');
@@ -69,18 +76,29 @@ jobs:
             assert(await page.locator('#submit').isDisabled(),'IME guard missing');
             await page.locator('#typed').dispatchEvent('compositionend');
             assert(await page.locator('#submit').isEnabled(),'IME completion failed');
+            const completedLines=[sample];
             await page.click('#submit');
-            await page.waitForFunction(()=>document.querySelector('#passageRef').textContent==='창세기 1:28'&&!document.querySelector('#editor').hidden,{timeout:30000});
             assert.equal(await page.locator('#typed').inputValue(),'');
-            console.log('Practice and Hangul input reset passed');
+            for(let i=0;i<30&&(await page.locator('#passageRef').textContent())==='창세기 1:27';i++){
+              await page.locator('#editor').waitFor({state:'visible',timeout:30000});
+              completedLines.push(await page.locator('#verse').textContent());
+              await enterExact();
+              assert.equal(await page.locator('#typed').inputValue(),'');
+            }
+            await page.waitForFunction(()=>document.querySelector('#passageRef').textContent==='창세기 1:28'&&!document.querySelector('#editor').hidden,{timeout:30000});
+            const completeOriginal=await page.evaluate(async()=>{const r=await fetch('/api/verses?book=GEN&ch=1&v1=27&v2=27');return (await r.json()).verses[0].text});
+            assert(completedLines.join('').replace(/\s/g,'')===completeOriginal.replace(/\s/g,''),'Line wrap omitted or duplicated non-space characters');
+            console.log('Practice, line-by-line text integrity and Hangul input reset passed');
             await page.click('#quit');
             await page.selectOption('#reference','3');
             await page.click('#start');
             await page.locator('#editor').waitFor({state:'visible',timeout:30000});
             assert((await page.locator('#verseNo').textContent()).startsWith('1절'));
-            await enterExact();
+            for(let i=0;i<30&&(await page.locator('#verseNo').textContent()).startsWith('1절');i++){
+              await enterExact();
+              assert.equal(await page.locator('#typed').inputValue(),'');
+            }
             assert((await page.locator('#verseNo').textContent()).startsWith('2절'));
-            assert.equal(await page.locator('#typed').inputValue(),'');
             console.log('Multi-verse passage sequencing passed');
             await page.click('#quit');
             await page.selectOption('#set','all');
