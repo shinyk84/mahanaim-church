@@ -1,0 +1,128 @@
+name: Check deployed Bible typing
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/check-typing-live.yml'
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Check deployed typography, practice, game and all scripture references
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          import { chromium } from 'playwright';
+          import assert from 'node:assert/strict';
+          const browser = await chromium.launch({headless:true});
+          const page = await browser.newPage({viewport:{width:1000,height:900}});
+          const url = 'https://mahanaim-church.vercel.app/memory/typing';
+          try {
+            let deployed=false;
+            for(let i=0;i<20;i++){
+              try{
+                const reply=await page.goto(url+'?check='+Date.now(),{waitUntil:'domcontentloaded',timeout:20000});
+                if(reply?.ok()&&await page.locator('body[data-typing-ui="aligned-v2"]').count()){deployed=true;break}
+              }catch{}
+              await new Promise(r=>setTimeout(r,6000));
+            }
+            assert(deployed,'Updated production page was not found');
+            await page.waitForFunction(()=>document.querySelector('#set').options.length===6,{timeout:15000});
+            await page.selectOption('#set','first');
+            await page.selectOption('#reference','0');
+            await page.click('#start');
+            await page.locator('#editor').waitFor({state:'visible',timeout:30000});
+            assert.equal(await page.locator('#passageRef').textContent(),'창세기 1:27');
+            async function checkStyle(){
+              const style=await page.evaluate(()=>{
+                const a=document.querySelector('#verse'),b=document.querySelector('#typed'),keys=['fontSize','lineHeight','fontFamily','fontWeight','letterSpacing','paddingLeft','paddingRight'];
+                const sa=getComputedStyle(a),sb=getComputedStyle(b);
+                return{equal:keys.every(k=>sa[k]===sb[k]),widthDifference:Math.abs(a.getBoundingClientRect().width-b.getBoundingClientRect().width),fontSize:sa.fontSize};
+              });
+              assert(style.equal&&style.widthDifference<1,'Verse and typing typography/width differ');
+              console.log('Matching typography at',style.fontSize);
+            }
+            await checkStyle();
+            await page.setViewportSize({width:390,height:844});
+            await checkStyle();
+            await page.setViewportSize({width:1000,height:900});
+            async function enterExact(){
+              const verse=await page.locator('#verse').textContent();
+              assert(verse?.trim(),'Empty exercise body');
+              await page.locator('#typed').fill(verse);
+              assert(await page.locator('#submit').isEnabled(),'Exact answer disabled');
+              await page.click('#submit');
+            }
+            const sample=await page.locator('#verse').textContent();
+            await page.locator('#typed').dispatchEvent('compositionstart');
+            await page.locator('#typed').fill(sample);
+            assert(await page.locator('#submit').isDisabled(),'IME guard missing');
+            await page.locator('#typed').dispatchEvent('compositionend');
+            assert(await page.locator('#submit').isEnabled(),'IME completion failed');
+            await page.click('#submit');
+            await page.waitForFunction(()=>document.querySelector('#passageRef').textContent==='창세기 1:28'&&!document.querySelector('#editor').hidden,{timeout:30000});
+            assert.equal(await page.locator('#typed').inputValue(),'');
+            console.log('Practice and Hangul input reset passed');
+            await page.click('#quit');
+            await page.selectOption('#reference','3');
+            await page.click('#start');
+            await page.locator('#editor').waitFor({state:'visible',timeout:30000});
+            assert((await page.locator('#verseNo').textContent()).startsWith('1절'));
+            await enterExact();
+            assert((await page.locator('#verseNo').textContent()).startsWith('2절'));
+            assert.equal(await page.locator('#typed').inputValue(),'');
+            console.log('Multi-verse passage sequencing passed');
+            await page.click('#quit');
+            await page.selectOption('#set','all');
+            assert.equal(await page.locator('#reference option').count(),63);
+            await page.click('#gameMode');
+            await page.clock.install();
+            await page.click('#start');
+            await page.locator('#editor').waitFor({state:'visible',timeout:30000});
+            assert((await page.locator('#stat1').textContent()).endsWith('초'));
+            await enterExact();
+            await page.locator('#editor').waitFor({state:'visible',timeout:30000});
+            assert(Number(await page.locator('#stat2').textContent())>0,'Game score not updated');
+            await page.clock.fastForward(61000);
+            await page.locator('#result').waitFor({state:'visible',timeout:5000});
+            console.log('Timed game, scoring and result passed');
+            // Verify production API response shape and verse completeness, without logging or storing any text.
+            const summary=await page.evaluate(async()=>{
+              const [{SETS},{NODES}]=await Promise.all([import('/memory/catalog.mjs'),import('/memory/core.mjs')]);
+              const ids=[...new Set(SETS.flatMap(s=>s.ids))], verdict=new Map();
+              let next=0;
+              async function worker(){
+                while(next<ids.length){
+                  const id=ids[next++],n=NODES[id],end=n.v2||n.v,params=new URLSearchParams({book:n.book,ch:String(n.ch),v1:String(n.v),v2:String(end)});
+                  let error='unknown';
+                  for(let attempt=0;attempt<2;attempt++){
+                    try{
+                      const res=await fetch('/api/verses?'+params,{signal:AbortSignal.timeout(15000)});
+                      if(!res.ok){error='HTTP '+res.status;continue}
+                      const d=await res.json();
+                      if(d.translation==='개역개정'&&Array.isArray(d.verses)&&d.verses.length===end-n.v+1&&d.verses.every((v,i)=>v.v===n.v+i&&typeof v.text==='string'&&v.text.trim())){error='';break}
+                      error='invalid translation or missing verses';
+                    }catch(e){error=e.name||'request failed'}
+                  }
+                  verdict.set(id,error);
+                }
+              }
+              await Promise.all([worker(),worker()]);
+              return{unique:ids.length,sets:SETS.map(s=>({label:s.label,total:s.ids.length,passed:s.ids.filter(i=>!verdict.get(i)).length})),errors:ids.filter(i=>verdict.get(i)).map(i=>({reference:NODES[i].ref,error:verdict.get(i)}))};
+            });
+            console.log(JSON.stringify(summary));
+            assert.deepEqual(summary.sets.map(s=>s.total),[6,13,20,14,10]);
+            assert.equal(summary.sets.reduce((n,s)=>n+s.passed,0),63,'Some scripture references failed');
+            console.log('All 63 passage entries passed.');
+          }finally{await browser.close()}
+          JS
